@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>CAPS SAN PIO 2 - WEBSITE</title>
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<script>
+/* PALETA (estilo del banner del CAPS): teal = verde institucional, sky = gris oscuro, emerald = verde claro, slate = grises neutros */
+tailwind.config={theme:{extend:{colors:{
+teal:{50:'#f0f8ee',100:'#dcf0d8',200:'#bde2b6',300:'#92cf89',400:'#5db552',500:'#3a9f33',600:'#2e8f2b',700:'#247324',800:'#1c5a1c',900:'#143f14'},
+sky:{50:'#f4f5f6',100:'#e8eaec',200:'#d3d6da',300:'#b4b9bf',400:'#8e949b',500:'#6b7178',600:'#52575d',700:'#3f4348',800:'#33363a',900:'#232528'},
+emerald:{50:'#f1f9e8',100:'#e0f1cc',200:'#c6e5a0',300:'#a8d56f',400:'#8cc346',500:'#72ab2c',600:'#5b8d22',700:'#486f1c',800:'#3a5918',900:'#2c4312'},
+slate:{50:'#f7f7f7',100:'#efefef',200:'#e2e2e2',300:'#cfcfcf',400:'#a3a3a3',500:'#737373',600:'#565656',700:'#424242',800:'#333333',900:'#222222'}
+}}}}
+</script>
+<script src="https://cdn.jsdelivr.net/npm/react@18.3.1/umd/react.production.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/react-dom@18.3.1/umd/react-dom.production.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/htm@3.1.1/dist/htm.umd.js"></script>
+<style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{background:#f4f4f4;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#333333}</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+const {useState,useMemo,useEffect}=React;
+const html=htm.bind(React.createElement);
+
+/* ======================= DATOS EDITABLES ======================= */
+
+// --- DATOS GENERALES DEL CENTRO ---
+const CENTRO={
+  nombre:"CAPS San Pio 2",
+  direccion:"Santo Domingo 369, Barrio San Martín, La Rioja",
+  telefono:"3804468547",
+  whatsapp:"5493804852345",           // formato internacional sin + ni espacios
+  horario:"Lunes a viernes de 7:00 a 19:00 hs (cerrado fines de semana y feriados)", // <- completar/ajustar
+  canal:"https://whatsapp.com/channel/0029VbEOzVG4SpkKLejEhU1j",
+  facebook:"https://www.facebook.com/sanpio2?locale=es_LA",
+  redes:"@sanpio2 (Facebook e Instagram)"
+};
+
+// --- PROFESIONALES Y SERVICIOS ---
+// dias: lista para el filtro | horarios: textos que se muestran | modo: "turno" o "llegada"
+// turnos: cuándo/cómo pedir turno | nota: aviso importante (opcional)
+const PROFESIONALES=[
+ {nombre:"Dra. Valeria del Valle Burgos",esp:"Cardiología",dias:["Lunes"],horarios:["Lunes 07:00 hs"],modo:"turno",turnos:"Viernes 12:00 hs, por teléfono fijo o presencial"},
+ {nombre:"Dr. Eduardo Daniel Sáez",esp:"Ecografías",dias:["Lunes","Miércoles"],horarios:["Miércoles 10:30 hs","Lunes 14:00 hs"],modo:"turno",turnos:"Viernes 10:00 hs, por teléfono fijo o presencial",nota:"Lunes: muscular, testicular, tiroidea, mamaria, cadera (niño 45 días a 6 meses), cerebral (hasta 12 meses). Miércoles: abdominal, ginecológica, tocoginecológica, obstétrica, renal, vésico-prostática, vesical."},
+ {nombre:"Dr. Martín Francisco Guerrero",esp:"Diabetología",dias:["Lunes"],horarios:["Lunes 07:00 hs"],modo:"turno",turnos:"Viernes 13:00 hs, por teléfono fijo o presencial"},
+ {nombre:"Dr. Martín Francisco Guerrero",esp:"Endocrinología",dias:["Miércoles"],horarios:["Miércoles 07:00 hs"],modo:"turno",turnos:"Lunes 13:00 hs, por teléfono fijo o presencial"},
+ {nombre:"Dra. Lorena Inés Jofré",esp:"Otorrinolaringología",dias:["Lunes","Martes","Miércoles"],horarios:["Lunes a miércoles 16:00 hs"],modo:"llegada",turnos:"Sin horario específico para pedir turno"},
+ {nombre:"Dr. Joao Cruz Martínez Bonaudi",esp:"Odontología",dias:["Lunes","Martes","Miércoles","Jueves","Viernes"],horarios:["Lunes a viernes desde 08:00 hs"],modo:"llegada",turnos:"Sin horario específico para pedir turno",nota:"Arreglos, limpieza, extracciones (según instrumental e insumos) y conductos (consultar)."},
+ {nombre:"Dra. Laura Verónica Minué Belber",esp:"Odontología",dias:["Lunes","Martes","Miércoles","Jueves","Viernes"],horarios:["Lunes a jueves 16:30 a 19:00 hs","Viernes 13:00 a 16:00 hs"],modo:"llegada",turnos:"Sin horario específico para pedir turno",nota:"Arreglos, limpieza, extracciones (según instrumental e insumos) y conductos (consultar)."},
+ {nombre:"Dra. Karina Andrea Herrera Martínez",esp:"Pediatría",dias:["Lunes","Martes","Miércoles","Jueves","Viernes"],horarios:["Lunes a viernes 07:30 hs"],modo:"llegada",turnos:"Sin horario específico para pedir turno",nota:"Formulario ANSES: traer carnet de vacunas completo, pertenecer al área programática del CAPS y ficha con datos personales completos."},
+ {nombre:"Dr. Roberto Rodrigo Moreira",esp:"Pediatría",dias:["Lunes","Martes","Miércoles","Jueves"],horarios:["Lunes a jueves 11:00 hs"],modo:"llegada",turnos:"Sin horario específico para pedir turno",nota:"Formulario ANSES: traer carnet de vacunas completo, pertenecer al área programática del CAPS y ficha con datos personales completos."},
+ {nombre:"Dr. Anwar José Sufán Duarte",esp:"Clínica Médica",dias:["Lunes","Martes","Miércoles","Jueves","Viernes"],horarios:["Lunes a viernes desde 10:00 hs","Lun, mar, mié y vie 15:00 hs"],modo:"llegada",turnos:"Sin horario específico para pedir turno"},
+ {nombre:"Dr. Sergio Adel Gómez",esp:"Clínica Médica",dias:["Lunes","Martes","Miércoles","Jueves","Viernes"],horarios:["Lunes a viernes 17:30 hs"],modo:"llegada",turnos:"Sin horario específico para pedir turno"},
+ {nombre:"Lic. María Marcela Santillán",esp:"Kinesiología",dias:["Lunes","Martes","Miércoles","Jueves","Viernes"],horarios:["Lunes a viernes 08:00 hs"],modo:"turno",turnos:"Consultar en horario matutino; la profesional maneja sus turnos"},
+ {nombre:"Lic. Verónica de las Mercedes Bonanno",esp:"Nutrición",dias:["Lunes","Miércoles"],horarios:["Lunes y miércoles 08:00 hs"],modo:"llegada",turnos:"Sin horario específico para pedir turno"},
+ {nombre:"Enfermería",esp:"Enfermería",dias:["Lunes","Martes","Miércoles","Jueves","Viernes"],horarios:["Lunes a viernes 07:00 a 19:00 hs"],modo:"llegada",turnos:"Sin horario específico para pedir turno"},
+ {nombre:"Farmacia",esp:"Farmacia",dias:["Lunes","Martes","Miércoles","Jueves","Viernes"],horarios:["Lunes a viernes 07:00 a 19:00 hs"],modo:"llegada",turnos:"Atención presencial",nota:"Solo para pacientes sin obra social del área programática. No hay consultas por WhatsApp ni entrega sin receta. Receta con membrete, datos completos, diagnóstico, firma y sello; validez 1 mes."}
+];
+const DIAS=["Lunes","Martes","Miércoles","Jueves","Viernes","Sábado"];
+
+// --- ESTUDIOS MÉDICOS ---
+// Indicaciones GENERALES de referencia: validarlas con el equipo médico antes de usarlas.
+const ESTUDIOS=[
+ {nombre:"Análisis de sangre completo",ayuno:"8 a 12 horas (solo agua)",indic:["Cenar liviano la noche anterior.","No fumar ni hacer ejercicio intenso antes de la extracción.","Consultar si debe tomar su medicación habitual."],traer:["DNI","Orden médica"]},
+ {nombre:"Ecografía abdominal",ayuno:"6 a 8 horas",indic:["Evitar gaseosas, lácteos y comidas pesadas el día anterior.","Tomar agua y no vaciar la vejiga si se solicitó vejiga llena.","Respetar el día de atención según el tipo de ecografía."],traer:["DNI","Orden médica","Estudios previos"]},
+ /* ECOGRAFÍAS — Lunes 14:00 hs: muscular, testicular, tiroidea, mamaria, cadera, cerebral | Miércoles 10:30 hs: el resto */
+ {nombre:"Ecografía muscular",ayuno:"No requiere",indic:["Usar ropa cómoda que permita descubrir la zona a evaluar.","Se atiende los lunes a las 14:00 hs."],traer:["DNI","Orden médica","Radiografías u otros estudios de la zona"]},
+ {nombre:"Ecografía testicular",ayuno:"No requiere",indic:["Higiene habitual y ropa cómoda.","Se atiende los lunes a las 14:00 hs."],traer:["DNI","Orden médica","Estudios anteriores"]},
+ {nombre:"Ecografía tiroidea",ayuno:"No requiere",indic:["No usar collares ni cadenas; ropa que deje el cuello libre.","Se atiende los lunes a las 14:00 hs."],traer:["DNI","Orden médica","Análisis de tiroides y ecografías previas"]},
+ {nombre:"Ecografía mamaria",ayuno:"No requiere",indic:["No usar cremas ni desodorante en mamas y axilas ese día.","Si no hay indicación distinta, conviene hacerla entre el día 5 y 10 del ciclo.","Se atiende los lunes a las 14:00 hs."],traer:["DNI","Orden médica","Mamografías y ecografías anteriores"]},
+ {nombre:"Ecografía de cadera (niño de 45 días a 6 meses)",ayuno:"No requiere",indic:["Traer al bebé con ropa fácil de sacar y pañal de repuesto.","Se puede dar pecho o mamadera para calmarlo.","Se atiende los lunes a las 14:00 hs."],traer:["DNI del niño y del adulto responsable","Orden médica","Carnet de salud / vacunas"]},
+ {nombre:"Ecografía cerebral (niño hasta 12 meses)",ayuno:"No requiere",indic:["Traer al bebé con ropa cómoda; lo ideal es que esté tranquilo.","Se puede dar pecho o mamadera para calmarlo.","Se atiende los lunes a las 14:00 hs."],traer:["DNI del niño y del adulto responsable","Orden médica","Carnet de salud / vacunas"]},
+ {nombre:"Ecografía ginecológica",ayuno:"No requiere",indic:["Concurrir con la vejiga llena: tomar 1 litro de agua una hora antes y no orinar.","Si se indica vía transvaginal, puede pedirse vaciar la vejiga: consultar.","Se atiende los miércoles a las 10:30 hs."],traer:["DNI","Orden médica","Ecografías y controles anteriores"]},
+ {nombre:"Ecografía tocoginecológica",ayuno:"No requiere",indic:["Concurrir con la vejiga llena: tomar 1 litro de agua una hora antes y no orinar.","Se atiende los miércoles a las 10:30 hs."],traer:["DNI","Orden médica","Controles y ecografías anteriores","Carnet perinatal (embarazadas)"]},
+ {nombre:"Ecografía obstétrica",ayuno:"No requiere",indic:["Primer trimestre: vejiga llena (1 litro de agua una hora antes).","Desde el segundo trimestre, consultar si hace falta la vejiga llena.","Se atiende los miércoles a las 10:30 hs."],traer:["DNI","Orden médica","Carnet perinatal","Ecografías y análisis anteriores"]},
+ {nombre:"Ecografía renal",ayuno:"No requiere, salvo indicación médica",indic:["Concurrir con la vejiga llena: tomar 1 litro de agua una hora antes.","Se atiende los miércoles a las 10:30 hs."],traer:["DNI","Orden médica","Estudios anteriores"]},
+ {nombre:"Ecografía vésico-prostática",ayuno:"No requiere",indic:["Concurrir con la vejiga llena: tomar 1 litro de agua una hora antes y no orinar.","Se atiende los miércoles a las 10:30 hs."],traer:["DNI","Orden médica","Análisis de PSA y estudios anteriores"]},
+ {nombre:"Ecografía vesical",ayuno:"No requiere",indic:["Concurrir con la vejiga llena: tomar 1 litro de agua una hora antes y no orinar.","Se atiende los miércoles a las 10:30 hs."],traer:["DNI","Orden médica","Estudios anteriores"]},
+ {nombre:"Electrocardiograma",ayuno:"No requiere",indic:["Ropa cómoda que permita descubrir el pecho.","No usar cremas en el torso.","Informar los medicamentos que toma."],traer:["DNI","Orden médica","Electrocardiogramas anteriores"]},
+ {nombre:"Glucemia en ayunas",ayuno:"8 horas (solo agua)",indic:["No tomar mate ni café con azúcar antes.","Consultar si debe aplicar insulina o tomar su medicación."],traer:["DNI","Orden médica"]}
+];
+
+// --- NOVEDADES Y CAMPAÑAS ---
+const CATEGORIAS=["Campaña","Aviso","Taller","Vacunación"];
+const NOVEDADES_INICIALES=[
+ {id:1,titulo:"Campaña de vacunación antigripal",fecha:"2026-11-20",cat:"Vacunación",desc:"Vacunate en enfermería de lunes a viernes de 7 a 19 hs. Traé tu DNI y carnet de vacunas."},
+ {id:2,titulo:"Nuevos horarios de laboratorio",fecha:"2026-11-15",cat:"Aviso",desc:"Consultá los horarios de extracción en admisión o llamando al teléfono fijo."},
+ {id:3,titulo:"Taller de prevención de dengue",fecha:"2026-11-10",cat:"Taller",desc:"Charla para la comunidad: cómo eliminar criaderos y reconocer síntomas."}
+];
+// --- ACCESO DEL PERSONAL (para publicar novedades) ---
+// Las contraseñas NO se guardan en texto: solo su "hash". Para crear un usuario nuevo:
+// ingresá al modo edición, abrí "Crear credenciales nuevas", copiá la línea generada y pegala aquí.
+// Para crear un usuario nuevo se necesita una cuenta existente (ver "Crear credenciales nuevas" en el modo edición).
+const SAL="caps-san-pio-2";
+const USUARIOS=[
+ {usuario:"agentes1",hash:"396c9788806e951f1385ed0525f850eab7e1349c8091c06e644f302bd3a6fa23"},
+ {usuario:"admin2",hash:"f73a3bdad968fcff10af0ca9421debbcba1e6548986bf665d803c8c120863554"},
+ {usuario:"comunicacion3",hash:"cc67d8d774226997b1d30f023c812de177e62c94783f93971684d0444b6de3a4"}
+];
+// --- COOKIES / MEDICIÓN DEL USO DEL SITIO ---
+// ID de medición de Google Analytics 4 (formato "G-XXXXXXXXXX"). Mientras esté vacío NO se mide nada.
+// Las estadísticas solo se activan si el visitante acepta las cookies.
+const ANALYTICS_ID="G-B4HL2JCD7T";
+/* ===================== FIN DATOS EDITABLES ===================== */
+
+const P={
+search:'<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
+phone:'<path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/>',
+wa:'<path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/>',
+clock:'<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',
+copy:'<rect x="8" y="8" width="14" height="14" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>',
+check:'<path d="M20 6 9 17l-5-5"/>',plus:'<path d="M5 12h14M12 5v14"/>',x:'<path d="M18 6 6 18M6 6l12 12"/>',
+pin:'<path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/>',
+cal:'<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',
+pen:'<path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/>',lock:'<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>'};
+const WA="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z";
+const FB="M9.101 23.691v-7.98H6.627v-3.667h2.474v-1.58c0-4.085 1.848-5.978 5.858-5.978.401 0 .955.042 1.468.103a8.68 8.68 0 0 1 1.141.195v3.325a8.623 8.623 0 0 0-.653-.036 26.805 26.805 0 0 0-.733-.009c-.707 0-1.259.096-1.675.309a1.686 1.686 0 0 0-.679.622c-.258.42-.374.995-.374 1.752v1.297h3.919l-.386 2.103-.287 1.564h-3.246v8.245C19.396 23.238 24 18.179 24 12.044c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.628 3.874 10.35 9.101 11.647Z";
+const Br=({d,s=18})=>html`<svg width=${s} height=${s} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d=${d}/></svg>`;
+const Ic=({n,s=18,c=""})=>html`<svg width=${s} height=${s} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class=${c} aria-hidden="true" dangerouslySetInnerHTML=${{__html:P[n]}}/>`;
+
+const copiar=async t=>{try{await navigator.clipboard.writeText(t);return true}catch(e){try{const a=document.createElement("textarea");a.value=t;document.body.appendChild(a);a.select();document.execCommand("copy");a.remove();return true}catch(e2){return false}}};
+const sha=async t=>{const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(t));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("")};
+const hashDe=(u,c)=>sha(SAL+"|"+u.trim().toLowerCase()+"|"+c);
+/* ---- Cookies y estadísticas (solo con consentimiento) ---- */
+const memCk={};
+const CK={
+ get(n){try{const m=document.cookie.match(new RegExp("(?:^|; )"+n+"=([^;]*)"));if(m)return decodeURIComponent(m[1])}catch(e){}return memCk[n]===undefined?null:memCk[n]},
+ set(n,v,d){memCk[n]=v;try{document.cookie=n+"="+encodeURIComponent(v)+"; max-age="+d*86400+"; path=/; SameSite=Lax"+(location.protocol==="https:"?"; Secure":"")}catch(e){}},
+ limpiarGA(){try{document.cookie.split("; ").forEach(c=>{const n=c.split("=")[0];if(n==="_ga"||n==="_gid"||n.indexOf("_ga_")===0){["",location.hostname,"."+location.hostname].forEach(d=>{document.cookie=n+"=; max-age=0; path=/"+(d?"; domain="+d:"")})}})}catch(e){}}
+};
+let gaCargado=false;
+function cargarGA(){if(!ANALYTICS_ID||gaCargado)return;gaCargado=true;window.dataLayer=window.dataLayer||[];window.gtag=function(){window.dataLayer.push(arguments)};window.gtag("js",new Date());window.gtag("config",ANALYTICS_ID,{anonymize_ip:true});const sc=document.createElement("script");sc.async=true;sc.src="https://www.googletagmanager.com/gtag/js?id="+encodeURIComponent(ANALYTICS_ID);document.head.appendChild(sc)}
+const medir=(n,p)=>{try{if(gaCargado&&window.gtag)window.gtag("event",n,p||{})}catch(e){}};
+const norm=s=>s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
+const inp="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500";
+const fechaTxt=f=>{const[a,m,d]=f.split("-");return d+"/"+m+"/"+a};
+
+function Directorio(){
+ const[q,setQ]=useState("");const[esp,setEsp]=useState("");const[dia,setDia]=useState("");
+ const esps=[...new Set(PROFESIONALES.map(p=>p.esp))].sort();
+ const lista=useMemo(()=>PROFESIONALES.filter(p=>(!q||norm(p.nombre+" "+p.esp).includes(norm(q)))&&(!esp||p.esp===esp)&&(!dia||p.dias.includes(dia))),[q,esp,dia]);
+ return html`<section>
+  <div class="grid gap-3 md:grid-cols-3 bg-white p-4 rounded-2xl shadow-sm border border-slate-200">
+   <label class="relative block"><span class="sr-only">Buscar</span><span class="absolute left-3 top-3 text-slate-400"><${Ic} n="search"/></span>
+    <input class=${inp+" pl-10"} placeholder="Buscar profesional o especialidad" value=${q} onInput=${e=>setQ(e.target.value)}/></label>
+   <select class=${inp} value=${esp} onChange=${e=>setEsp(e.target.value)} aria-label="Especialidad"><option value="">Todas las especialidades</option>${esps.map(e=>html`<option key=${e}>${e}</option>`)}</select>
+   <select class=${inp} value=${dia} onChange=${e=>setDia(e.target.value)} aria-label="Día"><option value="">Todos los días</option>${DIAS.map(d=>html`<option key=${d}>${d}</option>`)}</select>
+  </div>
+  <p class="text-sm text-slate-500 mt-3 mb-2">${lista.length} resultado(s)${dia==="Sábado"?" · El CAPS no atiende fines de semana.":""}</p>
+  <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+   ${lista.map(p=>html`<article key=${p.nombre+p.esp} class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 flex flex-col gap-3">
+    <div><span class="inline-block text-xs font-semibold bg-teal-50 text-teal-700 rounded-full px-2.5 py-1">${p.esp}</span>
+    <h3 class="text-lg font-bold text-slate-800 mt-2">${p.nombre}</h3></div>
+    <ul class="text-sm text-slate-700 space-y-1">${p.horarios.map(h=>html`<li key=${h} class="flex gap-2"><${Ic} n="clock" s=${16} c="mt-0.5 text-sky-600 shrink-0"/>${h}</li>`)}</ul>
+    <div class=${"text-sm rounded-xl px-3 py-2 "+(p.modo==="turno"?"bg-sky-50 text-sky-800":"bg-emerald-50 text-emerald-800")}>
+     <b>${p.modo==="turno"?"Turno previo":"Orden de llegada"}</b><br/>${p.turnos}</div>
+    ${p.nota&&html`<p class="text-xs text-slate-500 leading-relaxed">${p.nota}</p>`}
+   </article>`)}
+  </div>
+  ${!lista.length&&html`<p class="text-center text-slate-500 py-10">No hay profesionales con esos filtros.</p>`}
+  <p class="text-xs text-slate-500 mt-6 bg-white rounded-xl border border-slate-200 p-3">Los turnos se piden en forma presencial o por teléfono fijo (no por WhatsApp). Al llegar, anunciate en Admisión. Si no podés asistir, avisá con anticipación para liberar el turno.</p>
+ </section>`;
+}
+
+function Estudios(){
+ const[q,setQ]=useState("");const[sel,setSel]=useState(null);const[ok,setOk]=useState(false);
+ const lista=ESTUDIOS.filter(e=>!q||norm(e.nombre).includes(norm(q)));
+ const txt=e=>"Indicaciones para: "+e.nombre+"\n\nAyuno: "+e.ayuno+"\n\nIndicaciones previas:\n"+e.indic.map(i=>"- "+i).join("\n")+"\n\nTraer el día del estudio:\n"+e.traer.map(i=>"- "+i).join("\n")+"\n\n"+CENTRO.nombre+" · "+CENTRO.direccion+" · Tel. "+CENTRO.telefono;
+ const hacer=async e=>{if(await copiar(txt(e))){medir("copiar_indicaciones",{estudio:e.nombre});setOk(true);setTimeout(()=>setOk(false),2000)}};
+ return html`<section class="grid gap-4 md:grid-cols-5">
+  <div class="md:col-span-2 space-y-2">
+   <label class="relative block"><span class="absolute left-3 top-3 text-slate-400"><${Ic} n="search"/></span>
+    <input class=${inp+" pl-10"} placeholder="Buscar estudio" value=${q} onInput=${e=>setQ(e.target.value)}/></label>
+   ${lista.map(e=>html`<button key=${e.nombre} onClick=${()=>setSel(e)} class=${"w-full text-left rounded-xl border px-4 py-3 text-sm font-medium transition "+(sel&&sel.nombre===e.nombre?"bg-teal-600 text-white border-teal-600":"bg-white border-slate-200 hover:border-teal-400")}>${e.nombre}</button>`)}
+   ${!lista.length&&html`<p class="text-sm text-slate-500">Sin resultados.</p>`}
+  </div>
+  <div class="md:col-span-3">
+   ${sel?html`<article class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4">
+    <h3 class="text-xl font-bold">${sel.nombre}</h3>
+    <div class="rounded-xl bg-sky-50 text-sky-900 px-4 py-3"><b>Ayuno:</b> ${sel.ayuno}</div>
+    <div><h4 class="font-semibold mb-1">Indicaciones previas</h4><ul class="list-disc pl-5 text-sm space-y-1">${sel.indic.map(i=>html`<li key=${i}>${i}</li>`)}</ul></div>
+    <div><h4 class="font-semibold mb-1">Qué traer</h4><ul class="list-disc pl-5 text-sm space-y-1">${sel.traer.map(i=>html`<li key=${i}>${i}</li>`)}</ul></div>
+    <button onClick=${()=>hacer(sel)} class="inline-flex items-center gap-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white px-4 py-2.5 text-sm font-semibold"><${Ic} n=${ok?"check":"copy"} s=${16}/>${ok?"¡Copiado!":"Copiar indicaciones"}</button>
+    <p class="text-xs text-slate-500">Indicaciones generales: ante dudas, consultar con el profesional.</p>
+   </article>`:html`<div class="bg-white rounded-2xl border border-dashed border-slate-300 p-10 text-center text-slate-500">Elegí un estudio para ver su preparación.</div>`}
+  </div>
+ </section>`;
+}
+
+const COL={Campaña:"bg-teal-100 text-teal-800",Aviso:"bg-sky-100 text-sky-800",Taller:"bg-slate-200 text-slate-700",Vacunación:"bg-emerald-100 text-emerald-800"};
+function Novedades(){
+ const[items,setItems]=useState(NOVEDADES_INICIALES);const[usr,setUsr]=useState(null);const[ask,setAsk]=useState(false);const[cu,setCu]=useState("");const[cp,setCp]=useState("");const[err,setErr]=useState("");const[fails,setFails]=useState(0);const[until,setUntil]=useState(0);
+ const[gu,setGu]=useState("");const[gp,setGp]=useState("");const[gl,setGl]=useState("");const edit=!!usr;
+ const entrar=async e=>{e.preventDefault();
+  if(Date.now()<until){setErr("Demasiados intentos. Esperá 30 segundos.");return}
+  let h="";try{h=await hashDe(cu,cp)}catch(x){setErr("Este navegador no permite la verificación segura.");return}
+  const u=USUARIOS.find(x=>x.usuario===cu.trim().toLowerCase()&&x.hash===h);
+  if(u){setUsr(u.usuario);setAsk(false);setCp("");setErr("");setFails(0)}
+  else{const n=fails+1;setFails(n);setErr("Usuario o contraseña incorrectos.");if(n>=5){setUntil(Date.now()+30000);setFails(0)}}};
+ const gen=async()=>{if(gu.trim()&&gp)setGl('{usuario:"'+gu.trim().toLowerCase()+'",hash:"'+await hashDe(gu,gp)+'"},')};
+ const vacio={titulo:"",fecha:new Date().toISOString().slice(0,10),cat:CATEGORIAS[0],desc:""};
+ const[f,setF]=useState(vacio);
+ const pub=e=>{e.preventDefault();if(!usr)return;if(!f.titulo.trim()||!f.desc.trim())return;setItems([{...f,id:Date.now()},...items]);setF(vacio)};
+ const set=k=>e=>setF({...f,[k]:e.target.value});
+ return html`<section>
+  <div class="flex justify-end mb-3"><button onClick=${()=>edit?(setUsr(null),setAsk(false)):setAsk(!ask)} class="inline-flex items-center gap-1.5 text-xs text-slate-500 hover:text-teal-700 border border-slate-300 rounded-full px-3 py-1.5 bg-white"><${Ic} n=${edit?"x":"lock"} s=${14}/>${edit?"Cerrar sesión ("+usr+")":"Acceso del personal"}</button></div>
+  ${ask&&!edit&&html`<form onSubmit=${entrar} class="bg-white rounded-2xl border border-slate-300 p-4 mb-4 grid gap-3 sm:grid-cols-3 items-start">
+   <input class=${inp} placeholder="Usuario" autocomplete="username" value=${cu} onInput=${e=>setCu(e.target.value)} required/>
+   <input type="password" class=${inp} placeholder="Contraseña" autocomplete="current-password" value=${cp} onInput=${e=>setCp(e.target.value)} required/>
+   <button class="rounded-xl bg-teal-600 hover:bg-teal-700 text-white px-4 py-2.5 text-sm font-semibold">Ingresar</button>
+   ${err&&html`<p class="sm:col-span-3 text-sm text-red-600">${err}</p>`}
+  </form>`}
+  ${edit&&html`<details class="bg-white rounded-2xl border border-slate-200 p-4 mb-4 text-sm"><summary class="cursor-pointer font-semibold text-slate-700">Crear credenciales nuevas</summary>
+   <div class="grid gap-2 sm:grid-cols-3 mt-3"><input class=${inp} placeholder="Usuario nuevo" value=${gu} onInput=${e=>setGu(e.target.value)}/><input type="text" class=${inp} placeholder="Contraseña nueva" value=${gp} onInput=${e=>setGp(e.target.value)}/><button type="button" onClick=${gen} class="rounded-xl bg-slate-700 hover:bg-slate-800 text-white px-4 py-2.5 font-semibold">Generar línea</button></div>
+   ${gl&&html`<p class="mt-3 text-xs text-slate-600">Pegá esta línea dentro de USUARIOS en el código:</p><code class="block mt-1 p-2 rounded-lg bg-slate-100 text-xs break-all select-all">${gl}</code>`}</details>`}
+  ${edit&&html`<form onSubmit=${pub} class="bg-white rounded-2xl border border-teal-300 p-4 mb-4 grid gap-3 md:grid-cols-3">
+   <input class=${inp+" md:col-span-3"} placeholder="Título" value=${f.titulo} onInput=${set("titulo")} required/>
+   <input type="date" class=${inp} value=${f.fecha} onInput=${set("fecha")} required/>
+   <select class=${inp+" md:col-span-2"} value=${f.cat} onChange=${set("cat")}>${CATEGORIAS.map(c=>html`<option key=${c}>${c}</option>`)}</select>
+   <textarea class=${inp+" md:col-span-3"} rows="3" placeholder="Descripción" value=${f.desc} onInput=${set("desc")} required></textarea>
+   <button class="md:col-span-3 inline-flex items-center justify-center gap-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white px-4 py-2.5 text-sm font-semibold"><${Ic} n="plus" s=${16}/>Publicar novedad</button>
+   <p class="md:col-span-3 text-xs text-slate-500">Las novedades nuevas se ven solo en esta sesión. Para dejarlas fijas, agregalas al arreglo NOVEDADES_INICIALES.</p>
+  </form>`}
+  <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+   ${items.map(n=>html`<article key=${n.id} class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 relative">
+    <div class="flex items-center justify-between mb-2"><span class=${"text-xs font-semibold rounded-full px-2.5 py-1 "+(COL[n.cat]||"bg-slate-100 text-slate-700")}>${n.cat}</span>
+    <span class="text-xs text-slate-500 flex items-center gap-1"><${Ic} n="cal" s=${13}/>${fechaTxt(n.fecha)}</span></div>
+    <h3 class="font-bold text-slate-800">${n.titulo}</h3><p class="text-sm text-slate-600 mt-1 leading-relaxed">${n.desc}</p>
+    ${edit&&html`<button onClick=${()=>setItems(items.filter(i=>i.id!==n.id))} class="mt-3 text-xs text-red-600 hover:underline">Eliminar</button>`}
+   </article>`)}
+  </div>
+ </section>`;
+}
+
+function Cookies({estado,abierto,decidir,cerrar}){
+ const[mas,setMas]=useState(false);
+ if(!abierto)return null;
+ const b="rounded-xl px-4 py-2 text-sm font-semibold";
+ return html`<div role="dialog" aria-label="Aviso de cookies" class="fixed inset-x-0 bottom-0 z-50 p-3 sm:p-4" style=${{paddingBottom:"calc(env(safe-area-inset-bottom,0px) + 0.75rem)"}}>
+  <div class="max-w-3xl mx-auto bg-white border-2 border-teal-600 rounded-2xl shadow-xl p-4">
+   <p class="text-sm text-slate-700"><b>Usamos cookies para medir el uso del sitio.</b> Son estadísticas anónimas que nos ayudan a mejorar la información para los pacientes. Podés aceptarlas o rechazarlas: el sitio funciona igual.</p>
+   ${mas&&html`<ul class="text-xs text-slate-600 mt-2 space-y-1 list-disc pl-4">
+    <li><b>sanpio2_cookies</b> (propia, 6 meses): recuerda tu elección. Es necesaria.</li>
+    <li>Si aceptás: cookies de estadísticas de Google Analytics (<b>_ga</b>, <b>_ga_*</b>, hasta 2 años). Cuentan visitas, secciones más vistas y tipo de dispositivo.</li>
+    <li>No guardamos nombre, DNI ni datos de salud. La dirección IP se anonimiza.</li>
+    <li>Podés cambiar tu decisión cuando quieras desde “Configurar cookies”, al pie de la página.</li></ul>`}
+   <div class="flex flex-wrap gap-2 mt-3 items-center">
+    <button onClick=${()=>decidir("si")} class=${b+" bg-teal-600 hover:bg-teal-700 text-white"}>Aceptar</button>
+    <button onClick=${()=>decidir("no")} class=${b+" border border-slate-300 bg-white hover:bg-slate-100 text-slate-700"}>Rechazar</button>
+    <button onClick=${()=>setMas(!mas)} class="text-sm underline text-slate-600">${mas?"Ocultar detalles":"Más información"}</button>
+    ${estado&&html`<button onClick=${cerrar} class="text-sm underline text-slate-500 ml-auto">Cerrar</button>`}
+   </div></div></div>`;
+}
+function App(){
+ const[tab,setTab]=useState(0);
+ const[eleccion,setEleccion]=useState(()=>CK.get("sanpio2_cookies"));const[aviso,setAviso]=useState(()=>CK.get("sanpio2_cookies")===null);
+ useEffect(()=>{if(eleccion==="si")cargarGA()},[eleccion]);
+ const decidir=v=>{CK.set("sanpio2_cookies",v,180);setEleccion(v);setAviso(false);if(v==="si")cargarGA();else CK.limpiarGA()};
+ const tabs=["Directorio médico","Preparación de estudios","Novedades"];
+ return html`<div class="min-h-screen">
+  <header class="bg-white text-slate-800 border-b-8 border-teal-600 shadow-sm">
+   <div class="max-w-6xl mx-auto px-4 py-5 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+    <div class="flex items-center gap-4"><img src="data:image/jpeg;base64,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" alt="Logo Centro de Salud San Pío II" class="h-20 w-20 sm:h-24 sm:w-24 rounded-full bg-white ring-2 ring-slate-200 shrink-0"/><div><h1 class="text-2xl sm:text-3xl font-extrabold text-slate-700">${CENTRO.nombre}</h1>
+     <p class="text-slate-600 text-sm mt-1 flex gap-1.5 items-center"><${Ic} n="pin" s=${15}/>${CENTRO.direccion}</p>
+     <p class="text-slate-600 text-sm mt-1 flex gap-1.5 items-center"><${Ic} n="clock" s=${15}/>${CENTRO.horario}</p></div></div>
+    <div class="flex flex-wrap gap-2">
+     <a href=${"tel:"+CENTRO.telefono} onClick=${()=>medir("contacto",{medio:"telefono"})} class="inline-flex items-center gap-2 bg-slate-700 hover:bg-slate-800 text-white rounded-xl px-4 py-2.5 text-sm font-semibold"><${Ic} n="phone" s=${16}/>Tel. ${CENTRO.telefono}</a>
+     <a href=${"https://wa.me/"+CENTRO.whatsapp} onClick=${()=>medir("contacto",{medio:"whatsapp"})} target="_blank" rel="noopener" style=${{background:"#25D366"}} class="inline-flex items-center gap-2 hover:brightness-95 rounded-xl px-4 py-2.5 text-sm font-semibold text-white"><${Br} d=${WA} s=${18}/>WhatsApp</a>
+     <a href=${CENTRO.canal} onClick=${()=>medir("contacto",{medio:"canal_whatsapp"})} target="_blank" rel="noopener" style=${{background:"#128C7E"}} class="inline-flex items-center gap-2 hover:brightness-110 rounded-xl px-4 py-2.5 text-sm font-semibold text-white"><${Br} d=${WA} s=${18}/>Canal de WhatsApp</a>
+     <a href=${CENTRO.facebook} onClick=${()=>medir("contacto",{medio:"facebook"})} target="_blank" rel="noopener" style=${{background:"#1877F2"}} class="inline-flex items-center gap-2 hover:brightness-110 rounded-xl px-4 py-2.5 text-sm font-semibold text-white"><${Br} d=${FB} s=${18}/>Facebook</a>
+    </div>
+   </div>
+  </header>
+  <nav class="bg-white border-b border-slate-200 sticky top-0 z-10"><div class="max-w-6xl mx-auto px-2 flex overflow-x-auto" role="tablist">
+   ${tabs.map((t,i)=>html`<button key=${t} role="tab" aria-selected=${tab===i} onClick=${()=>{setTab(i);medir("ver_seccion",{seccion:t})}} class=${"whitespace-nowrap px-4 py-3 text-sm font-semibold border-b-2 "+(tab===i?"border-teal-600 text-teal-700":"border-transparent text-slate-500 hover:text-slate-700")}>${t}</button>`)}
+  </div></nav>
+  <main class="max-w-6xl mx-auto px-4 py-6">${tab===0?html`<${Directorio}/>`:tab===1?html`<${Estudios}/>`:html`<${Novedades}/>`}</main>
+  <footer class="text-center text-xs text-slate-500 pb-8 px-4">${CENTRO.nombre} · ${CENTRO.redes} · Toda práctica médica es sin costo: la salud es un derecho público y gratuito.<br/><button onClick=${()=>setAviso(true)} class="underline mt-2">Configurar cookies</button></footer>
+  <${Cookies} estado=${eleccion} abierto=${aviso} decidir=${decidir} cerrar=${()=>setAviso(false)}/>
+ </div>`;
+}
+ReactDOM.createRoot(document.getElementById("root")).render(html`<${App}/>`);
+</script>
+</body>
+</html>
